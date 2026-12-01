@@ -105,6 +105,7 @@
     <string name="model_desc_v46">Next-gen multimodal model with image understanding (1.2B)</string>
     <string name="model_desc_minicpm5">Lightweight text-only model (1B)</string>
     <string name="model_desc_minicpm5_2b">Text-only model (2B)</string>
+    <string name="model_desc_minicpm5_15b">Q3_K · 2.5B 激活</string>
     <string name="model_desc_voxcpm2">Multilingual TTS with voice design and cloning (2B)</string>
 
     <!-- VideoFrameExtractor -->

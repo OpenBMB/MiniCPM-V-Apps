@@ -58,6 +58,8 @@ export class ModelInfo {
   readonly mmprojMd5: string | null;
   readonly acousticMd5: string | null;
   readonly layout: LayoutModelFile | null;
+  readonly moeSlotBank: number;
+  readonly noExtraBufts: boolean;
 
   get isTextOnly(): boolean {
     return !this.mmprojFileName && !this.acousticFileName;
@@ -98,7 +100,9 @@ export class ModelInfo {
     ggufMd5: string | null = null,
     mmprojMd5: string | null = null,
     acousticMd5: string | null = null,
-    layout: LayoutModelFile | null = null
+    layout: LayoutModelFile | null = null,
+    moeSlotBank: number = 0,
+    noExtraBufts: boolean = false
   ) {
     this.id = id;
     this.displayName = displayName;
@@ -120,6 +124,8 @@ export class ModelInfo {
     this.mmprojMd5 = mmprojMd5;
     this.acousticMd5 = acousticMd5;
     this.layout = layout;
+    this.moeSlotBank = moeSlotBank;
+    this.noExtraBufts = noExtraBufts;
   }
 
   /** Path segment to request on HF/MS for the gguf, falling back to local name. */
@@ -214,6 +220,31 @@ export const AVAILABLE_MODELS: ModelInfo[] = [
     null,
     null,
     null
+  ),
+  // MiniCPM5-15B-A2.5B: text-only MoE, same published LES file as iOS.
+  new ModelInfo(
+    'minicpm5-15b-a2_5b-les',
+    'MiniCPM5-15B-A2.5B',
+    'model_desc_minicpm5_15b',
+    'MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf',
+    '',
+    '',
+    'openbmb/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF',
+    'OpenBMB/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF',
+    'main',
+    'master',
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    true
   ),
   new ModelInfo(
     'voxcpm2',

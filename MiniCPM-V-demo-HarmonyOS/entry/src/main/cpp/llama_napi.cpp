@@ -170,11 +170,28 @@ napi_value Init(napi_env env, napi_callback_info info) {
 }
 
 napi_value Load(napi_env env, napi_callback_info info) {
-    size_t argc = 1;
-    napi_value argv[1];
+    size_t argc = 3;
+    napi_value argv[3];
     napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
 
+    int32_t moe_slot_bank = 0;
+    if (argc >= 2) {
+        napi_get_value_int32(env, argv[1], &moe_slot_bank);
+    }
+    bool no_extra_bufts = false;
+    if (argc >= 3) {
+        napi_get_value_bool(env, argv[2], &no_extra_bufts);
+    }
+
     llama_model_params model_params = llama_model_default_params();
+    model_params.moe_slot_bank = moe_slot_bank;
+    // Repack rearranges bytes. An LES carrier is a strided view, so either
+    // the slot-bank path or an in-place map has to skip the extra buffer.
+    if (model_params.moe_slot_bank > 0 || no_extra_bufts) {
+        model_params.use_extra_bufts = false;
+    }
+    LOGi("Load: moe_slot_bank=%{public}d use_extra_bufts=%{public}d",
+         (int) model_params.moe_slot_bank, (int) model_params.use_extra_bufts);
 
     std::string model_path = napi_get_string(env, argv[0]);
     LOGi("Load: Loading model from: \n%{public}s\n", model_path.c_str());

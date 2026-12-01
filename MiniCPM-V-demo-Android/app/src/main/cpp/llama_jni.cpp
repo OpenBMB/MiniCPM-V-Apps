@@ -140,7 +140,7 @@ Java_com_example_minicpm_1v_1demo_LlamaEngine_init(JNIEnv *env, jobject /*unused
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_example_minicpm_1v_1demo_LlamaEngine_load(JNIEnv *env, jobject, jstring jmodel_path) {
+Java_com_example_minicpm_1v_1demo_LlamaEngine_load(JNIEnv *env, jobject, jstring jmodel_path, jint jmoe_slot_bank, jboolean jno_extra_bufts) {
     llama_model_params model_params = llama_model_default_params();
     // Language model stays on CPU. main_gpu < 0 with split NONE drops the GPU
     // from this model's device list, so decode is not split across Vulkan.
@@ -148,7 +148,15 @@ Java_com_example_minicpm_1v_1demo_LlamaEngine_load(JNIEnv *env, jobject, jstring
     model_params.n_gpu_layers = 0;
     model_params.split_mode = LLAMA_SPLIT_MODE_NONE;
     model_params.main_gpu = -1;
-    LOGi("%s: n_gpu_layers=0 split=none main_gpu=-1", __func__);
+    // LES: non-zero streams experts into slots; zero maps the packed file.
+    model_params.moe_slot_bank = (int32_t) jmoe_slot_bank;
+    // Repack rearranges bytes. An LES carrier is a strided view, so either
+    // path has to skip the extra buffer. Other models leave it on.
+    if (model_params.moe_slot_bank > 0 || jno_extra_bufts) {
+        model_params.use_extra_bufts = false;
+    }
+    LOGi("%s: n_gpu_layers=0 split=none main_gpu=-1 moe_slot_bank=%d use_extra_bufts=%d",
+         __func__, (int) model_params.moe_slot_bank, (int) model_params.use_extra_bufts);
 
     const auto *model_path = env->GetStringUTFChars(jmodel_path, 0);
     LOGi("%s: Loading model from: \n%s\n", __func__, model_path);

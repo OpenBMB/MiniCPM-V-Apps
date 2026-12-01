@@ -62,6 +62,15 @@ data class ModelInfo(
     val mmprojMd5: String? = null,
     val acousticMd5: String? = null,
     val layoutMd5: String? = null,
+    /**
+     * LES slot bank: how many routed experts stay resident per forward pass.
+     * Non-zero requires a gguf that declares `les.moe.layout`. Zero maps the
+     * expert bytes with the file. Either way [noExtraBufts] must be set: a
+     * repack buffer would rearrange the strided expert views.
+     */
+    val moeSlotBank: Int = 0,
+    /** Skip CPU weight repack for this model. Required for an LES file. */
+    val noExtraBufts: Boolean = false,
 ) {
     /** True for text-only models that have no vision projector. */
     val isTextOnly: Boolean
@@ -179,6 +188,17 @@ data class ModelInfo(
                 ggufFileName = "MiniCPM5-2B-Q4_K_M.gguf",
                 hfRepo = "openbmb/MiniCPM5-2B-GGUF",
                 msRepo = "OpenBMB/MiniCPM5-2B-GGUF"
+            ),
+            // MiniCPM5-15B-A2.5B: text-only MoE, same published LES file as iOS.
+            ModelInfo(
+                id = "minicpm5-15b-a2_5b-les",
+                displayName = "MiniCPM5-15B-A2.5B",
+                descriptionResName = "model_desc_minicpm5_15b",
+                ggufFileName = "MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf",
+                hfRepo = "openbmb/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF",
+                msRepo = "OpenBMB/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF",
+                moeSlotBank = 0,
+                noExtraBufts = true,
             ),
             // VoxCPM2 — text-to-speech model, ~2B params, 48kHz output.
             // Two GGUF files: a BaseLM (the MiniCPM-4 based language model)

@@ -59,8 +59,15 @@ endif()
 add_library(${CMAKE_PROJECT_NAME} SHARED
         llama_jni.cpp
         omni_jni.cpp
-        qnn_vit.cpp
         qnn_vit_jni.cpp)
+
+# qnn_vit.cpp includes the QAIRT headers. Without them, build the no-op stand-in.
+if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/qnn-include/QNN/QnnInterface.h)
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE qnn_vit.cpp)
+else()
+    message(STATUS "QNN headers missing, skipping the NPU vision tower")
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE qnn_vit_stub.cpp)
+endif()
 
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
         GGML_SYSTEM_ARCH=${GGML_SYSTEM_ARCH}
