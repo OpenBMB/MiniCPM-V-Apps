@@ -999,7 +999,7 @@ class LlamaEngine private constructor(
     private var _readyForSystemPrompt = false
 
     private external fun init(nativeLibDir: String)
-    private external fun load(modelPath: String): Int
+    private external fun load(modelPath: String, moeSlotBank: Int, noExtraBufts: Boolean): Int
     // image_max_slice_nums: 1..9 (or -1 for model default).  See JNI for
     // the semantics; the upper layer should pass MIN_IMAGE_SLICE..MAX_IMAGE_SLICE.
     private external fun loadMmproj(mmprojPath: String, imageMaxSliceNums: Int): Int
@@ -1074,6 +1074,8 @@ class LlamaEngine private constructor(
         topK: Int = 0,
         topP: Float = 1f,
         nUbatch: Int = 0,
+        moeSlotBank: Int = 0,
+        noExtraBufts: Boolean = false,
     ) =
         withContext(llamaDispatcher) {
             check(_state.value is LlamaState.Initialized) {
@@ -1091,7 +1093,7 @@ class LlamaEngine private constructor(
                 _readyForSystemPrompt = false
                 _mmprojLoaded = false
                 _state.value = LlamaState.LoadingModel
-                load(pathToModel).let {
+                load(pathToModel, moeSlotBank, noExtraBufts).let {
                     if (it != 0) throw RuntimeException("Failed to load model (code: $it)")
                 }
 

@@ -11,7 +11,7 @@ This demo runs the MiniCPM-V family of multimodal models fully on-device on iOS,
 * **MiniCPM-V 4.7 1B** (dense)
 * **MiniCPM5-1B** (text-only)
 * **MiniCPM5-2B** (text-only)
-* **MiniCPM5-15B-A2.5B** (text-only MoE, iOS)
+* **MiniCPM5-15B-A2.5B** (text-only MoE)
 * **VoxCPM2** (text-to-speech, TTS)
 * **MiniCPM-OCR 1.0** (document OCR — iOS & Android)
 
@@ -209,7 +209,7 @@ Notes:
 
 * `mmproj` is the vision projector + ViT weights; it is shipped in **f16** because quantising the visual tower hurts perception quality noticeably more than quantising the LLM.
 * MiniCPM5-1B and MiniCPM5-2B are text-only models and do not need an `mmproj` file.
-* MiniCPM5-15B-A2.5B (iOS only) is text-only. Its **Q3_gud** quant keeps Q3_K for the routed experts and a Q4_K_M recipe for everything else; the GGUF header reports `general.file_type` as Q4_K_M, so the precision is spelled out in the file name. It has been validated on a 12 GB iPhone 18 Pro Max — see §2.7.
+* MiniCPM5-15B-A2.5B is text-only. Its **Q3_gud** quant keeps Q3_K for the routed experts and a Q4_K_M recipe for everything else; the GGUF header reports `general.file_type` as Q4_K_M, so the precision is spelled out in the file name. It has been validated on a 12 GB iPhone 18 Pro Max — see §2.7.
 * VoxCPM2 requires two GGUF files (BaseLM + Acoustic) and does not use an `mmproj` either — it is a pure TTS model.
 * MiniCPM-OCR 1.0 is a three-file model: the LLM, the 4x vision projector, **and** a separate PP-DocLayoutV3 ONNX layout detector. It is wired up on **iOS, Android and HarmonyOS**. Its `mmproj` is a 4x projector and is *not* interchangeable with the chat models' `mmproj`.
 * MiniCPM-V 4.7 35B-A3B uses a **Q3_K** expert quant (`mix_q3gud_im`) rather than Q4, and its routed experts are repacked expert-major inside the same `.gguf`. The **~16.6 GB** above is that one file (14.4 GB) + `mmproj` (1.1 GB); plan for ~17 GB of free storage. Because the experts are streamed from SSD on demand rather than held in RAM, this variant also needs **fast internal storage** — see §2.4.
@@ -312,7 +312,7 @@ Download the language model file (e.g., `MiniCPM5-1B-Q4_K_M.gguf`) from the repo
 
 Download the language model file (e.g., `MiniCPM5-2B-Q4_K_M.gguf`) from the repository. MiniCPM5 is text-only, so no `mmproj` is required.
 
-### 2.7 MiniCPM5-15B-A2.5B GGUF Files (text-only MoE, iOS)
+### 2.7 MiniCPM5-15B-A2.5B GGUF Files (text-only MoE)
 
 MiniCPM5-15B-A2.5B is a text-only thinking MoE model (15B total / 2.5B active, 160 routed experts, top-16).
 

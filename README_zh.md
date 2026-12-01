@@ -11,7 +11,7 @@
 * **MiniCPM-V 4.7 1B**（dense）
 * **MiniCPM5-1B**（纯文本）
 * **MiniCPM5-2B**（纯文本）
-* **MiniCPM5-15B-A2.5B**（纯文本 MoE，iOS）
+* **MiniCPM5-15B-A2.5B**（纯文本 MoE）
 * **VoxCPM2**（语音合成 TTS）
 * **MiniCPM-OCR 1.0**（文档识别 —— iOS / Android / HarmonyOS）
 
@@ -206,7 +206,7 @@ cd MiniCPM-V-demo-Android
 
 * `mmproj` 是视觉投影器 + ViT 权重，统一保留 **f16** 精度——视觉塔做低比特量化对感知质量的伤害比 LLM 更明显。
 * MiniCPM5-1B 与 MiniCPM5-2B 为纯文本模型，不需要 `mmproj` 文件。
-* MiniCPM5-15B-A2.5B（仅 iOS）为纯文本模型。**Q3_gud** 量化的路由专家是 Q3_K，其余按 Q4_K_M 配方；GGUF 头里的 `general.file_type` 显示为 Q4_K_M，所以精度写在文件名里。已在 12 GB 内存的 iPhone 18 Pro Max 上验证，见 §2.7。
+* MiniCPM5-15B-A2.5B 为纯文本模型。**Q3_gud** 量化的路由专家是 Q3_K，其余按 Q4_K_M 配方；GGUF 头里的 `general.file_type` 显示为 Q4_K_M，所以精度写在文件名里。已在 12 GB 内存的 iPhone 18 Pro Max 上验证，见 §2.7。
 * VoxCPM2 需要两个 GGUF 文件（BaseLM + Acoustic），同样不需要 `mmproj`——它是一个纯语音合成模型。
 * MiniCPM-OCR 1.0 是**三个文件**：LLM、4x 视觉投影器，外加一个独立的 PP-DocLayoutV3 ONNX 版面检测模型。iOS、Android 和 HarmonyOS 三端都已接入。它的 `mmproj` 是 4x 投影器，**不能**和聊天模型的 `mmproj` 混用。
 * MiniCPM-V 4.7 35B-A3B 的专家权重用的是 **Q3_K** 量化（`mix_q3gud_im`）而非 Q4，且路由专家已按 expert-major 重排内联在同一个 `.gguf` 里。表中的 **~16.6 GB** = 那一个文件（14.4 GB）+ `mmproj`（1.1 GB），请预留约 17 GB 空闲存储。由于专家是按需从 SSD 流式读取、并不常驻内存，这一档还要求**较快的机身存储**，详见 §2.4。
@@ -305,7 +305,7 @@ MiniCPM-V 4.7 有两个规格：
 
 请从仓库下载语言模型文件（例如 `MiniCPM5-2B-Q4_K_M.gguf`）。MiniCPM5 为纯文本模型，不需要 `mmproj`。
 
-### 2.7 MiniCPM5-15B-A2.5B GGUF 模型文件（纯文本 MoE，iOS）
+### 2.7 MiniCPM5-15B-A2.5B GGUF 模型文件（纯文本 MoE）
 
 MiniCPM5-15B-A2.5B 是纯文本的 thinking MoE 模型（总参数 15B / 激活 2.5B，160 个路由专家，top-16）。
 

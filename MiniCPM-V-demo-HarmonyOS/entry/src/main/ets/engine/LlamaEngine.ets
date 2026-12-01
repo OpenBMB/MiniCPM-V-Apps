@@ -216,7 +216,8 @@ export class LlamaEngine {
     });
   }
 
-  loadModel(modelPath: string, mmprojPath: string | null = null): Promise<void> {
+  loadModel(modelPath: string, mmprojPath: string | null = null,
+            moeSlotBank: number = 0, noExtraBufts: boolean = false): Promise<void> {
     return this.serial(async () => {
       // Auto-unload if a model is already loaded (mirrors TtsEngine.loadModel).
       // This is more robust than requiring the caller to unloadModel() first,
@@ -241,7 +242,7 @@ export class LlamaEngine {
       this.readyForSystemPrompt = false;
       this.setState(LlamaState.LoadingModel);
 
-      const rc = nativeEngine.load(modelPath);
+      const rc = nativeEngine.load(modelPath, moeSlotBank, noExtraBufts);
       if (rc !== 0) {
         const err = new Error(`Failed to load model (code: ${rc})`);
         this.setState(LlamaState.error(err.message));
