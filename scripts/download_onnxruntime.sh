@@ -1,16 +1,28 @@
 #!/usr/bin/env bash
 #
 # Fetch the prebuilt onnxruntime.xcframework used by the MiniCPM-V iOS OCR
-# layout detector (PP-DocLayoutV3). The repository does not track this binary
-# (same rule as llama.xcframework).
+# layout detector (PP-DocLayoutV3). The repository does not track this binary.
 #
-# Source: Microsoft's public CocoaPods archive for onnxruntime-c 1.21.0
+# Why the source changed:
 #   https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.21.0.zip
-# Slices: ios-arm64, ios-arm64_x86_64-simulator, macos-arm64_x86_64.
+#   now serves a *.azureedge.net certificate (curl error 60) and returns 404
+#   with cert checks disabled. See microsoft/onnxruntime#34408.
+#   The same 1.21.0 iOS xcframework is published by Microsoft in the official
+#   NuGet package Microsoft.ML.OnnxRuntime:
+#     https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.21.0/microsoft.ml.onnxruntime.1.21.0.nupkg
+#     inner path: runtimes/ios/native/onnxruntime.xcframework.zip
+#
+# Structural difference from the old CocoaPods archive:
+#   old slices: ios-arm64, ios-arm64_x86_64-simulator, macos-arm64_x86_64
+#   new slices: ios-arm64, ios-arm64_x86_64-simulator, ios-arm64_x86_64-maccatalyst
+#   No macOS slice, and headers now live inside each .framework bundle
+#   instead of a top-level Headers/. This project only uses the two iOS
+#   slices, so the swap is safe.
 #
 # Usage:
-#   ./scripts/download_onnxruntime.sh          # skip if 1.21.0 is already present
-#   FORCE=1 ./scripts/download_onnxruntime.sh  # re-download and replace
+#   ./scripts/download_onnxruntime.sh
+#   FORCE=1 ./scripts/download_onnxruntime.sh
+#   ORT_NUPKG_CACHE=/tmp/ort121.nupkg ./scripts/download_onnxruntime.sh
 #
 set -euo pipefail
 
@@ -25,11 +37,11 @@ DEST_DIR="${REPO_ROOT}/MiniCPM-V-demo/thirdparty"
 DEST="${DEST_DIR}/onnxruntime.xcframework"
 
 ORT_VERSION="1.21.0"
-ORT_URL="https://download.onnxruntime.ai/pod-archive-onnxruntime-c-${ORT_VERSION}.zip"
-ORT_SHA256="936490d21475ebf03a4f5686e9a751a839d1adc5f9aaafb949485dedb066d9e5"
+ORT_URL="https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.21.0/microsoft.ml.onnxruntime.1.21.0.nupkg"
+ORT_NUPKG_SHA256="359b4782cfa2e288e6c4bbb9da1c231b085fb8e0d149faf8c3c843f54576559b"
+INNER_ZIP_PATH="runtimes/ios/native/onnxruntime.xcframework.zip"
+ORT_XCFRAMEWORK_SHA256="4a1e86cba16cd198ab7a2c3c23671d2304d027009f9300bdff29c6ae192943fd"
 
-# Deployment target written into the framework plists. Keep in step with
-# IPHONEOS_DEPLOYMENT_TARGET in the Xcode project.
 IOS_MIN_OS_VERSION="16.6"
 
 : "${FORCE:=0}"
@@ -40,11 +52,6 @@ installed_version() {
     plutil -extract CFBundleShortVersionString raw "${plist}" 2>/dev/null || return 1
 }
 
-# The CocoaPods archive ships framework Info.plists without the platform
-# metadata iOS needs, so App Store validation rejects the app with
-# "Missing Info.plist value. A value for the key 'MinimumOSVersion' ...".
-# Fill in what a normal Xcode-built framework carries. Each key is removed
-# first so this is safe to re-run on an already patched plist.
 patch_plist() {
     local plist="$1" platform="$2" sdk="$3"
     [[ -f "${plist}" ]] || return 0
@@ -80,7 +87,6 @@ if [[ "${FORCE}" != "1" && -d "${DEST}" ]]; then
     local_ver="$(installed_version || true)"
     if [[ "${local_ver}" == "${ORT_VERSION}" ]]; then
         echo "onnxruntime.xcframework ${ORT_VERSION} already at ${DEST}"
-        # Older checkouts predate the plist fix, so repair in place.
         patch_all_slices
         echo "re-run with FORCE=1 to replace it"
         exit 0
@@ -92,25 +98,47 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/ort-xcframework.XXXXXX")"
 cleanup() { rm -rf "${WORK}"; }
 trap cleanup EXIT
 
-ZIP="${WORK}/pod-archive.zip"
-echo "downloading ${ORT_URL}"
-curl -fL --retry 3 --retry-delay 2 -o "${ZIP}" "${ORT_URL}"
+NUPKG="${WORK}/ort.nupkg"
+if [[ -n "${ORT_NUPKG_CACHE:-}" && -f "${ORT_NUPKG_CACHE}" ]]; then
+    echo "using local cache ${ORT_NUPKG_CACHE}"
+    cp "${ORT_NUPKG_CACHE}" "${NUPKG}"
+else
+    echo "downloading ${ORT_URL}"
+    curl -fL --retry 3 --retry-delay 2 -o "${NUPKG}" "${ORT_URL}"
+fi
 
-actual="$(shasum -a 256 "${ZIP}" | awk '{print $1}')"
-if [[ "${actual}" != "${ORT_SHA256}" ]]; then
-    echo "error: sha256 mismatch" >&2
-    echo "  expected ${ORT_SHA256}" >&2
-    echo "  actual   ${actual}" >&2
+actual_nupkg="$(shasum -a 256 "${NUPKG}" | awk '{print $1}')"
+if [[ "${actual_nupkg}" != "${ORT_NUPKG_SHA256}" ]]; then
+    echo "error: nupkg sha256 mismatch" >&2
+    echo "  expected ${ORT_NUPKG_SHA256}" >&2
+    echo "  actual   ${actual_nupkg}" >&2
     exit 1
 fi
 
-echo "extracting xcframework"
-ditto -x -k "${ZIP}" "${WORK}/unpacked"
+echo "extracting ${INNER_ZIP_PATH}"
+unzip -q "${NUPKG}" "${INNER_ZIP_PATH}" -d "${WORK}/nuget"
+INNER_ZIP="${WORK}/nuget/${INNER_ZIP_PATH}"
+
+actual_xcf="$(shasum -a 256 "${INNER_ZIP}" | awk '{print $1}')"
+if [[ "${actual_xcf}" != "${ORT_XCFRAMEWORK_SHA256}" ]]; then
+    echo "error: xcframework zip sha256 mismatch" >&2
+    echo "  expected ${ORT_XCFRAMEWORK_SHA256}" >&2
+    echo "  actual   ${actual_xcf}" >&2
+    exit 1
+fi
+
+ditto -x -k "${INNER_ZIP}" "${WORK}/unpacked"
 SRC="${WORK}/unpacked/onnxruntime.xcframework"
 if [[ ! -d "${SRC}" ]]; then
-    echo "error: zip did not contain onnxruntime.xcframework" >&2
+    echo "error: archive did not contain onnxruntime.xcframework" >&2
     exit 1
 fi
+for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+    if [[ ! -d "${SRC}/${slice}/onnxruntime.framework" ]]; then
+        echo "error: missing required slice ${slice}" >&2
+        exit 1
+    fi
+done
 
 mkdir -p "${DEST_DIR}"
 rm -rf "${DEST}"
@@ -118,5 +146,14 @@ ditto "${SRC}" "${DEST}"
 
 patch_all_slices
 
-echo "installed onnxruntime.xcframework ${ORT_VERSION} -> ${DEST}"
-ls "${DEST}"
+echo "installed onnxruntime.xcframework ${ORT_VERSION} at ${DEST}"
+
+# Verification summary: fail loudly if anything essential is missing.
+final_ver="$(installed_version)"
+min_os="$(plutil -extract MinimumOSVersion raw "${DEST}/ios-arm64/onnxruntime.framework/Info.plist")"
+header_count="$(find "${DEST}/ios-arm64/onnxruntime.framework/Headers" -maxdepth 1 -name '*.h' | wc -l | tr -d ' ')"
+echo "verified:"
+echo "  version          : ${final_ver}"
+echo "  MinimumOSVersion : ${min_os}"
+echo "  headers          : ${header_count}"
+echo "  slices           : $(ls "${DEST}" | tr '\n' ' ')"

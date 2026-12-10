@@ -118,7 +118,7 @@ During the build you will see warnings like `ignoring duplicate libraries` and `
 
 #### 1.1.3 Download onnxruntime.xcframework (required on first build)
 
-OCR layout detection links Microsoft ONNX Runtime. The repo does **not** track `onnxruntime.xcframework` (~44 MB zip / ~194 MB unpacked). Fetch the public `onnxruntime-c` 1.21.0 CocoaPods archive (iOS device + simulator + macOS slices) with:
+OCR layout detection links Microsoft ONNX Runtime. The repo does **not** track `onnxruntime.xcframework` (~45 MB inner zip / ~180 MB unpacked). Fetch it with:
 
 ```bash
 ./scripts/download_onnxruntime.sh
@@ -126,7 +126,7 @@ OCR layout detection links Microsoft ONNX Runtime. The repo does **not** track `
 
 The script writes `MiniCPM-V-demo/thirdparty/onnxruntime.xcframework/` and skips the download if 1.21.0 is already present. Re-fetch with `FORCE=1 ./scripts/download_onnxruntime.sh`.
 
-The archive URL is Microsoft's public host: `https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.21.0.zip` (SHA-256 is pinned in the script). This Xcode project always links that framework, so the download is required even if you are not using OCR.
+The source is the official NuGet package `Microsoft.ML.OnnxRuntime` 1.21.0 (`https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.21.0/microsoft.ml.onnxruntime.1.21.0.nupkg`), extracting `runtimes/ios/native/onnxruntime.xcframework.zip`. The old CocoaPods host `download.onnxruntime.ai` is dead (see [microsoft/onnxruntime#34408](https://github.com/microsoft/onnxruntime/issues/34408)); both the nupkg and inner zip SHA-256 are pinned in the script. The NuGet build ships iOS device + simulator + MacCatalyst slices (no standalone macOS slice), and this project only uses the two iOS slices. This Xcode project always links that framework, so the download is required even if you are not using OCR.
 
 #### 1.1.4 Open in Xcode and run
 
