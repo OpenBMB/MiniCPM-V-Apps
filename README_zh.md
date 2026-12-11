@@ -116,7 +116,7 @@ Build 过程中会出现 `ignoring duplicate libraries` 和 `skipping debug map 
 
 #### 1.1.3 下载 onnxruntime.xcframework（首次构建必做）
 
-OCR 版面检测依赖微软 ONNX Runtime。仓库**不追踪** `onnxruntime.xcframework`（zip 约 44 MB，解压约 194 MB）。用下面的脚本拉取公开的 `onnxruntime-c` 1.21.0 CocoaPods 归档（含真机 + 模拟器 + macOS slice）：
+OCR 版面检测依赖微软 ONNX Runtime。仓库**不追踪** `onnxruntime.xcframework`（zip 约 45 MB / 解压约 180 MB）。用下面的脚本从微软官方 NuGet 包 `Microsoft.ML.OnnxRuntime` 1.21.0 中提取（含真机 + 模拟器 slice）：
 
 ```bash
 ./scripts/download_onnxruntime.sh
@@ -124,7 +124,7 @@ OCR 版面检测依赖微软 ONNX Runtime。仓库**不追踪** `onnxruntime.xcf
 
 产物落在 `MiniCPM-V-demo/thirdparty/onnxruntime.xcframework/`。若本地已是 1.21.0 则跳过下载；需要重下时：`FORCE=1 ./scripts/download_onnxruntime.sh`。
 
-归档地址是微软公开源：`https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.21.0.zip`（SHA-256 写在脚本里）。当前 Xcode 工程始终链接该 framework，即使不跑 OCR 也要先下。
+旧的 CocoaPods 源 `download.onnxruntime.ai` 已失效（见 [microsoft/onnxruntime#34408](https://github.com/microsoft/onnxruntime/issues/34408)），现改用官方 NuGet 包：`https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.21.0/microsoft.ml.onnxruntime.1.21.0.nupkg`，取其中 `runtimes/ios/native/onnxruntime.xcframework.zip`（两级 SHA-256 都写在脚本里）。NuGet 版提供真机 + 模拟器 + MacCatalyst slice（无独立 macOS slice），本工程只用到两个 iOS slice。当前 Xcode 工程始终链接该 framework，即使不跑 OCR 也要先下。
 
 #### 1.1.4 用 Xcode 打开并运行
 
